@@ -3,9 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.DeleteFileStorage;
 
-public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IPubSub pubsub, IOptions<FileScopeOptions> scope) : IRequestHandler<DeleteFileStorageCommand>
+public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IPubSub pubsub, IOptions<FileScopeOptions> scope) : ICommandHandler<DeleteFileStorageCommand>
 {
-    public async Task Handle(DeleteFileStorageCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(DeleteFileStorageCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
         
@@ -27,5 +27,7 @@ public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, 
         }
 
         await pubsub.PublishAsync(aggregate.GetAndClearEvents(), cancellationToken);
+
+        return Unit.Value;
     }
 }

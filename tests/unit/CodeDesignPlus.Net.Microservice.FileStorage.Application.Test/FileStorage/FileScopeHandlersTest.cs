@@ -44,7 +44,7 @@ public class FileScopeHandlersTest
         var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object);
         repository.Setup(x => x.FindVisibleAsync(It.IsAny<Guid>(), tenant, It.IsAny<CancellationToken>())).ReturnsAsync((FileStorageAggregate?)null);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new DeactivateFileStorageCommand(Guid.NewGuid()), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new DeactivateFileStorageCommand(Guid.NewGuid()), CancellationToken.None));
 
         Assert.Equal(Errors.FileStorageDoesNotExists.GetCode(), exception.Code);
         repository.Verify(x => x.UpdateAsync(It.IsAny<FileStorageAggregate>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -57,7 +57,7 @@ public class FileScopeHandlersTest
         var aggregate = FileStorageAggregate.Create(Guid.NewGuid(), "me.png", "users", Guid.Empty, Guid.NewGuid());
         repository.Setup(x => x.FindVisibleAsync(aggregate.Id, tenant, It.IsAny<CancellationToken>())).ReturnsAsync(aggregate);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new DeactivateFileStorageCommand(aggregate.Id), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new DeactivateFileStorageCommand(aggregate.Id), CancellationToken.None));
 
         Assert.Equal(Errors.FileStorageDoesNotExists.GetCode(), exception.Code);
         Assert.True(aggregate.IsActive);
@@ -100,7 +100,7 @@ public class FileScopeHandlersTest
         var download = new File.Storage.Abstractions.Models.Response(new File.Storage.Abstractions.Models.File("photo.jpg"), TypeProviders.AzureBlobProvider) { Stream = new MemoryStream([1]) };
         fileStorage.Setup(x => x.DownloadAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(download);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(new DownloadQuery(aggregate.Id), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new DownloadQuery(aggregate.Id), CancellationToken.None));
 
         Assert.Equal(Errors.FileNotFound.GetCode(), exception.Code);
     }

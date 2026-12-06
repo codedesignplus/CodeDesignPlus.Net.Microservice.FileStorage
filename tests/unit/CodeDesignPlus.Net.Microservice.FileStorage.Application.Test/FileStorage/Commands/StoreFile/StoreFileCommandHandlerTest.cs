@@ -50,7 +50,7 @@ public class StoreFileCommandHandlerTest
     {
         var command = new StoreFileCommand(Guid.NewGuid(), new MemoryStream([1, 2]), "photo.jpg", target, tenant, uploadedBy);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(command, CancellationToken.None));
 
         Assert.Equal(Errors.InvalidTarget.GetCode(), exception.Code);
         fileStorage.Verify(x => x.UploadAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -68,7 +68,7 @@ public class StoreFileCommandHandlerTest
     {
         var command = new StoreFileCommand(Guid.NewGuid(), new MemoryStream([1, 2]), fileName, "documents", tenant, uploadedBy);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(command, CancellationToken.None));
 
         Assert.Equal(Errors.FileTypeNotAccepted.GetCode(), exception.Code);
         fileStorage.Verify(x => x.UploadAsync(It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -130,7 +130,7 @@ public class StoreFileCommandHandlerTest
     [Fact]
     public async Task Handle_RequestIsNull_ThrowsInvalidRequest()
     {
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(null!, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(null!, CancellationToken.None));
 
         Assert.Equal(Errors.InvalidRequest.GetCode(), exception.Code);
     }

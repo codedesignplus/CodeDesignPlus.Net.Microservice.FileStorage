@@ -62,7 +62,7 @@ public class ImportFileCommandHandlerTest
     [InlineData("2b1f3f5e-0000-0000-0000-000000000001")]
     public async Task Handle_SourceNotDeclared_ThrowsImportSourceNotAllowed(string source)
     {
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(Command(source: source), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(Command(source: source), CancellationToken.None));
 
         Assert.Equal(Errors.ImportSourceNotAllowed.GetCode(), exception.Code);
         fileStorage.Verify(x => x.ImportAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -78,7 +78,7 @@ public class ImportFileCommandHandlerTest
     [InlineData("a//b.mp4")]
     public async Task Handle_PathOutsideTheSource_ThrowsImportSourceNotAllowed(string path)
     {
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(Command(path: path), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(Command(path: path), CancellationToken.None));
 
         Assert.Equal(Errors.ImportSourceNotAllowed.GetCode(), exception.Code);
         fileStorage.Verify(x => x.ImportAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -95,7 +95,7 @@ public class ImportFileCommandHandlerTest
     {
         var command = new ImportFileCommand(id, Source, SourcePath, fileName, Target, tenant, uploadedBy);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(command, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(command, CancellationToken.None));
 
         Assert.Equal(Errors.FileTypeNotAccepted.GetCode(), exception.Code);
         fileStorage.Verify(x => x.ImportAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -141,7 +141,7 @@ public class ImportFileCommandHandlerTest
             .Setup(x => x.ImportAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new M.Response(new M.File(Name), TypeProviders.AzureBlobProvider) { Success = false, Message = "NullReferenceException: Object reference not set to an instance of an object." }]);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(Command(), CancellationToken.None));
 
         Assert.Equal(Errors.ImportFailed.GetCode(), exception.Code);
         Assert.Contains("AzureBlobProvider: NullReferenceException: Object reference not set to an instance of an object.", exception.Message);
@@ -159,7 +159,7 @@ public class ImportFileCommandHandlerTest
             .Setup(x => x.ImportAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => Handler().Handle(Command(), CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await Handler().Handle(Command(), CancellationToken.None));
 
         Assert.Equal(Errors.ImportFailed.GetCode(), exception.Code);
         repository.Verify(x => x.CreateAsync(It.IsAny<FileStorageAggregate>(), It.IsAny<CancellationToken>()), Times.Never);

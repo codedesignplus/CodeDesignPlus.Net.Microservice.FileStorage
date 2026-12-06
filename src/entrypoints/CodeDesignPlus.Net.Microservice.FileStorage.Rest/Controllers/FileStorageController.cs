@@ -1,40 +1,38 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.DataTransferObjects;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.DeactivateFileStorage;
-using CodeDesignPlus.Net.File.Storage.Abstractions.Models;
+using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Rest.Controllers;
 
 /// <summary>
-/// Manages file storage operations: listing, retrieval, upload, and download.
+/// Files: upload a file, read its record, get a temporary link to it and download its content. Every file belongs to
+/// the tenant of the request and lives in its own folder, so two files with the same name never overwrite each other.
 /// </summary>
 /// <remarks>
-/// All endpoints are protected by the global authorization policy defined in <c>Program.cs</c>
-/// (<c>MapControllers().RequireAuthorization()</c>). A valid JWT bearer token is required on every request.
-///
-/// The cloud storage backend (Azure Blob, Azure File, or Local) is resolved at runtime from the
-/// <c>FileStorage</c> section of <c>appsettings.json</c> and is completely opaque to callers.
-/// Consumer services should persist only the <see cref="Guid"/> identifier returned by
-/// <see cref="Upload"/>, never a cloud URL.
+/// Keep only the identifier of the file: links to the storage expire, and the content is always reached through this
+/// API.
 /// </remarks>
+/// <param name="mediator">Mediator instance for sending commands and queries.</param>
 [Route("api/[controller]")]
 [ApiController]
 [Produces("application/json")]
+[Description("Archivos")]
 public class FileStorageController(IMediator mediator) : ControllerBase
 {
     /// <summary>
-    /// Returns a paginated, filtered, and sorted list of file-storage records.
+    /// Lists the files.
     /// </summary>
-    /// <param name="criteria">
-    /// OData-style query parameters (<c>filter</c>, <c>orderby</c>, <c>top</c>, <c>skip</c>)
-    /// forwarded directly to the Mongo repository via <see cref="GetAllFileStorageQuery"/>.
-    /// </param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns>A collection of <see cref="FileStorageDto"/> matching the supplied criteria.</returns>
-    /// <response code="200">Query executed successfully; body contains the result set (may be empty).</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
+    /// <remarks>
+    /// Lists the files of the tenant. Filter, sort and page with the query parameters. For example, the files that are
+    /// still active: <c>filters=isActive=true</c>.
+    /// </remarks>
+    /// <param name="criteria">Filters, order and paging.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A page of files.</returns>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<FileStorageDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [Description("Consultar los archivos")]
+    [ProducesResponseType<Pagination<FileStorageDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetFiles([FromQuery] C.Criteria criteria, CancellationToken cancellationToken)
     {
         var result = await mediator.Send(new GetAllFileStorageQuery(criteria), cancellationToken);
@@ -43,18 +41,18 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Returns a single file-storage record by its unique identifier.
+    /// Gets a file.
     /// </summary>
-    /// <param name="id">The <see cref="Guid"/> of the <c>FileStorageAggregate</c> to retrieve.</param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns>The <see cref="FileStorageDto"/> for the requested aggregate.</returns>
-    /// <response code="200">Record found; body contains the <see cref="FileStorageDto"/>.</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
-    /// <response code="404">No aggregate exists for the supplied <paramref name="id"/>.</response>
+    /// <remarks>
+    /// Returns the record of the file: its name, size, type and where it is stored. It does not return the content; use
+    /// the download for that. A file that does not exist in the tenant is rejected with a 400.
+    /// </remarks>
+    /// <param name="id">The identifier of the file.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The file.</returns>
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(FileStorageDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Description("Consultar un archivo por id")]
+    [ProducesResponseType<FileStorageDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetFileById(Guid id, CancellationToken cancellationToken)
     {
         var query = new GetFileStorageByIdQuery(id);
@@ -65,24 +63,21 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Returns a time-limited signed URL that grants temporary direct access to all files in the aggregate.
+    /// Gets a temporary link to a file.
     /// </summary>
     /// <remarks>
-    /// The signed URLs are generated by the underlying cloud provider (<c>IFileStorage</c>) and are
-    /// valid for a short period (default: 5 minutes, max: 60 minutes). Callers should not cache or share the URLs
-    /// beyond their intended use; request new ones when the previous ones expire.
+    /// Returns the record of the file with a signed link in <c>metadata.signedUrl</c> of each copy, and the moment it
+    /// expires in <c>metadata.signedUrlExpiration</c>. Anyone with the link can read the file until then, so do not
+    /// store it or share it: ask for a new one when it expires. A file that is inactive or does not exist in the tenant is
+    /// rejected with a 400.
     /// </remarks>
-    /// <param name="id">The <see cref="Guid"/> of the <c>FileStorageAggregate</c> that owns the files.</param>
-    /// <param name="expirationMinutes">Optional expiration time in minutes (default: 5, max: 60).</param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns>A <see cref="FileStorageDto"/> with signed URLs in the metadata of each file.</returns>
-    /// <response code="200">Signed URLs generated successfully.</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
-    /// <response code="404">No aggregate exists for the supplied <paramref name="id"/>.</response>
+    /// <param name="id">The identifier of the file.</param>
+    /// <param name="expirationMinutes">How long the link lasts, in minutes: from 1 to 60. By default, 5.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The file, with its temporary link.</returns>
     [HttpGet("signed-url/{id}")]
-    [ProducesResponseType(typeof(FileStorageDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Description("Obtener un enlace temporal a un archivo")]
+    [ProducesResponseType<FileStorageDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSignedUrlAsync(Guid id, [FromQuery] int expirationMinutes = 5, CancellationToken cancellationToken = default)
     {
         var query = new GetFileStorageWithSignedUrlsQuery(id, expirationMinutes);
@@ -93,38 +88,22 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Streams the binary content of a stored file back to the caller.
+    /// Downloads a file.
     /// </summary>
     /// <remarks>
-    /// Authorization is enforced at the application layer: the handler loads the aggregate and
-    /// verifies that the requested <paramref name="file"/> + <paramref name="target"/> pair exists
-    /// before delegating to <c>IFileStorage.DownloadAsync</c>. Passing an arbitrary cloud path
-    /// directly is intentionally not supported.
-    ///
-    /// The <c>Content-Disposition</c> header is set to <c>inline</c> when <paramref name="viewInBrowser"/>
-    /// is <see langword="true"/> (renders in the browser tab) or <c>attachment</c> otherwise (triggers
-    /// a file-save dialog). The filename used is <c>FileDetail.FullName</c> from the aggregate, in <c>filename*</c> with an
-    /// ASCII fallback in <c>filename</c> (see <see cref="DownloadContentDisposition"/>).
+    /// Returns the content of the file with its media type, under the name it was uploaded with (accents included, in
+    /// <c>filename*</c> of <c>Content-Disposition</c>). With <c>viewInBrowser=true</c> the browser opens it, if it can
+    /// show that type; otherwise it saves it. A file that is inactive or does not exist in the tenant is rejected with a
+    /// 400.
     /// </remarks>
-    /// <param name="id">The <see cref="Guid"/> of the owning <c>FileStorageAggregate</c>.</param>
-    /// <param name="file">The full name (name + extension) of the file to download, as stored in <c>FileDetail.FullName</c>.</param>
-    /// <param name="target">The logical storage target / folder the file was uploaded to.</param>
-    /// <param name="viewInBrowser">
-    /// When <see langword="true"/>, sets <c>Content-Disposition: inline</c> so the browser attempts
-    /// to render the file. When <see langword="false"/>, sets <c>Content-Disposition: attachment</c>
-    /// to force a download.
-    /// </param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns>The raw file stream with the MIME type resolved from <c>FileDetail.Mime.MimeType</c>.</returns>
-    /// <response code="200">File stream returned successfully.</response>
-    /// <response code="400">The <paramref name="file"/> / <paramref name="target"/> pair was not found on the aggregate.</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
-    /// <response code="404">No aggregate exists for the supplied <paramref name="id"/>.</response>
+    /// <param name="id">The identifier of the file.</param>
+    /// <param name="viewInBrowser">Whether the browser should show the file instead of saving it.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The content of the file.</returns>
     [HttpGet("[action]/{id}")]
-    [ProducesResponseType<Response>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Description("Descargar un archivo")]
+    [Produces("application/octet-stream")]
+    [ProducesResponseType(typeof(Stream), StatusCodes.Status200OK)]
     public async Task<IActionResult> Download(Guid id, [FromQuery] bool viewInBrowser, CancellationToken cancellationToken)
     {
         // El archivo sale del registro: los parámetros file y target que todavía manda el frontend se ignoran (pendings/168).
@@ -139,41 +118,21 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Uploads a file and associates it with an existing or new file-storage aggregate.
+    /// Uploads a file.
     /// </summary>
     /// <remarks>
-    /// The request must be sent as <c>multipart/form-data</c>. The form fields defined in
-    /// <see cref="FileUploadDto"/> (<c>Id</c>, <c>Target</c>, <c>Renowned</c>) must appear
-    /// <strong>before</strong> the file part in the multipart body, because the handler reads
-    /// them off the stream in order without buffering.
-    ///
-    /// <c>[DisableFormValueModelBinding]</c> is applied to prevent ASP.NET Core from buffering
-    /// the request body. Kestrel's <c>MaxRequestBodySize</c> is set to <see langword="null"/> and
-    /// <c>FormOptions.MultipartBodyLengthLimit</c> to <see cref="long.MaxValue"/>, so there is no
-    /// enforced size cap at the framework level. Apply quota checks at the infrastructure or
-    /// cloud-provider layer.
-    ///
-    /// On success the file is persisted via <c>IFileStorage</c> and a <c>FileStorageCreated</c>
-    /// domain event is published through <c>IPubSub</c>.
+    /// Send the file as <c>multipart/form-data</c>, with the fields <c>id</c>, <c>target</c> and <c>renowned</c> before
+    /// the part <c>file</c>. The file is stored in <c>{target}/{id}/</c> under its original name, which must have an
+    /// extension of a known type. The client generates the identifier, so the request can be sent again safely after
+    /// a network failure: the file is stored again in the same place and the record stays one.
     /// </remarks>
-    /// <param name="data">
-    /// Metadata bound from the form fields:
-    /// <list type="bullet">
-    ///   <item><description><c>Id</c> — the target <c>FileStorageAggregate</c> identifier (must be a non-empty <see cref="Guid"/>).</description></item>
-    ///   <item><description><c>Target</c> — the logical folder / container the file is stored under.</description></item>
-    ///   <item><description><c>Renowned</c> — when <see langword="true"/>, marks the file for public/featured exposure in the domain.</description></item>
-    /// </list>
-    /// </param>
-    /// <param name="file">The uploaded file part. Must be non-null and have a length greater than zero.</param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns><see cref="OkResult"/> (HTTP 200) on success.</returns>
-    /// <response code="200">File uploaded and aggregate updated successfully.</response>
-    /// <response code="400">No file was included in the request, or validation of <see cref="CreateFileStorageCommand"/> failed.</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
+    /// <param name="data">The identifier and the folder of the file.</param>
+    /// <param name="file">The file. It cannot be empty.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The file was stored.</returns>
     [HttpPost("[action]")]
+    [Description("Subir un archivo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Upload([FromForm] FileUploadDto data, IFormFile file, CancellationToken cancellationToken)
     {
         if (file == null || file.Length == 0)
@@ -189,29 +148,19 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Soft-deletes a file-storage record by marking it as inactive, without removing the physical files.
+    /// Deactivates a file.
     /// </summary>
     /// <remarks>
-    /// This endpoint performs a soft delete: sets <c>IsActive = false</c> and <c>IsDeleted = true</c>
-    /// on the aggregate but does NOT remove files from the cloud provider (<c>IFileStorage</c>).
-    ///
-    /// Physical file cleanup should be handled by a background job (e.g., Hangfire) that periodically
-    /// queries for inactive records older than a configured retention period (recommended: 30 days)
-    /// and then calls the <c>DELETE</c> endpoint to perform the hard delete.
-    ///
-    /// Use this endpoint when a user removes an image from the UI but you want to retain a grace period
-    /// for recovery in case of accidental deletion.
+    /// The file stops being listed as active, and it can no longer be downloaded or linked; its content stays in the
+    /// storage. Files shared by the platform can only be deactivated by whoever uploaded them. A file that does not exist
+    /// in the tenant is rejected with a 400.
     /// </remarks>
-    /// <param name="id">The <see cref="Guid"/> of the <c>FileStorageAggregate</c> to deactivate.</param>
-    /// <param name="cancellationToken">Propagates cancellation from the HTTP pipeline.</param>
-    /// <returns><see cref="NoContentResult"/> (HTTP 204) on success.</returns>
-    /// <response code="204">Aggregate marked as inactive successfully.</response>
-    /// <response code="401">Missing or invalid bearer token.</response>
-    /// <response code="404">No aggregate exists for the supplied <paramref name="id"/>.</response>
+    /// <param name="id">The identifier of the file.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The file was deactivated.</returns>
     [HttpPatch("{id}/deactivate")]
+    [Description("Desactivar un archivo")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         var command = new DeactivateFileStorageCommand(id);

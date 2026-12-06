@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.CreateFileStorage;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.StoreFile;
-using MediatR;
+using Mediator;
 using Xunit;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.Test.FileStorage.Commands.CreateFileStorage;
@@ -26,7 +26,7 @@ public class CreateFileStorageCommandHandlerTest
     [Fact]
     public async Task Handle_RequestIsNull_ThrowsInvalidRequest()
     {
-        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(null!, CancellationToken.None));
+        var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(null!, CancellationToken.None));
 
         Assert.Equal(Errors.InvalidRequest.GetMessage(), exception.Message);
         Assert.Equal(Errors.InvalidRequest.GetCode(), exception.Code);

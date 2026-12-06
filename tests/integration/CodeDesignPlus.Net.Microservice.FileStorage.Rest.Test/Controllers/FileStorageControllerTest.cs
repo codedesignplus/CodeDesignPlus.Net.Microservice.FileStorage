@@ -1,14 +1,17 @@
 using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
-using NodaTime.Serialization.SystemTextJson;
+using CodeDesignPlus.Net.Microservice.FileStorage.Rest.Test.Helpers;
+using CodeDesignPlus.Net.Security.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Rest.Test.Controllers;
 
 public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Server<Program>>
 {
-    private readonly System.Text.Json.JsonSerializerOptions options = new System.Text.Json.JsonSerializerOptions()
-    {
-        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
-    }.ConfigureForNodaTime(DateTimeZoneProviders.Tzdb);
+    /// <summary>
+    /// The value objects of a file keep their setters private: the resolver of the SDK writes them, as the read of the
+    /// body needs to see what the service answered.
+    /// </summary>
+    private static readonly Newtonsoft.Json.JsonSerializerSettings Settings = JsonSerializer.CreateSettings(x => x.ContractResolver = new EventContractResolver());
 
 
     public FileStorageControllerTest(Server<Program> server) : base(server)
@@ -23,11 +26,22 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
             x.Add("RabbitMQ:UserName", "guest");
             x.Add("RabbitMQ:Password", "guest");
             x.Add("Security:ValidAudiences:0", Guid.NewGuid().ToString());
+            x.Add("ServiceBus:Enable", "false");
+            x.Add("RabbitMQ:Enable", "true");
+            // The compose stack does not wait for RabbitMQ to be healthy: ten attempts one second apart are not always
+            // enough for the broker to boot on a busy Docker host, so they are spread to the widest interval allowed.
+            x.Add("RabbitMQ:RetryInterval", "5000");
             x.Add("Security:ValidIssuer", "http://localhost");
             x.Add("FileStorage:AzureFile:Enable", "false");
             x.Add("FileStorage:AzureBlob:Enable", "false");
             x.Add("FileStorage:Local:Enable", "true");
             x.Add("FileStorage:Local:Folder", Path.Combine(AppDomain.CurrentDomain.BaseDirectory));
+        };
+
+        // The stack has no ms-tenants: the snapshot of the tenant sent in X-Tenant comes from a fake.
+        server.ConfigureServices = (services) =>
+        {
+            services.AddSingleton<ITenantDirectory, FakeTenantDirectory>();
         };
     }
 
@@ -43,7 +57,7 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         var json = await response.Content.ReadAsStringAsync();
 
-        var result = System.Text.Json.JsonSerializer.Deserialize<Pagination<FileStorageDto>>(json, this.options)!;
+        var result = JsonSerializer.Deserialize<Pagination<FileStorageDto>>(json, Settings);
 
         Assert.NotNull(result);
         Assert.NotEmpty(result.Data);
@@ -54,9 +68,10 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
         Assert.Equal(id, file.Id);
         Assert.True(file.Files[0].Success);
         Assert.Equal("fake.txt", file.Files[0].FileDetail.FullName);
-        Assert.Equal("test", file.Files[0].FileDetail.Metadata.Target);
+        // Each file lives in a folder of its own inside the target, so equal names never overwrite each other (pendings/168).
+        Assert.Equal($"test/{id}", file.Files[0].FileDetail.Metadata.Target);
 
-        Assert.True(Path.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenant.ToString(), "test", "fake.txt")));
+        Assert.True(Path.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenant.ToString(), "test", id.ToString(), "fake.txt")));
     }
 
 
@@ -74,9 +89,10 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
         Assert.Equal(id, file.Id);
         Assert.True(file.Files[0].Success);
         Assert.Equal("fake.txt", file.Files[0].FileDetail.FullName);
-        Assert.Equal("test", file.Files[0].FileDetail.Metadata.Target);
+        // Each file lives in a folder of its own inside the target, so equal names never overwrite each other (pendings/168).
+        Assert.Equal($"test/{id}", file.Files[0].FileDetail.Metadata.Target);
 
-        Assert.True(Path.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenant.ToString(), "test", "fake.txt")));
+        Assert.True(Path.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, tenant.ToString(), "test", id.ToString(), "fake.txt")));
     }
 
 
@@ -94,12 +110,17 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         await this.UploadFileAsync(id, tenant);
 
-        var responseDownload = await this.RequestAsync($"http://localhost/api/FileStorage/download/{id}?viewInBrowser={contentDisposition == "inline"}&file=fake.txt&target=test", null!, HttpMethod.Get, tenant);
+        var responseDownload = await this.RequestAsync($"http://localhost/api/FileStorage/download/{id}?viewInBrowser={contentDisposition == "inline"}", null!, HttpMethod.Get, tenant);
 
         Assert.NotNull(responseDownload);
         Assert.Equal(HttpStatusCode.OK, responseDownload.StatusCode);
 
-        Assert.Equal($"{contentDisposition}; filename=\"fake.txt\"", responseDownload.Content.Headers.ContentDisposition?.ToString());
+        // The name travels in filename* (UTF-8) with an ASCII fallback in filename, so accents do not break the header (pendings/526).
+        var disposition = responseDownload.Content.Headers.ContentDisposition;
+        Assert.NotNull(disposition);
+        Assert.Equal(contentDisposition, disposition.DispositionType);
+        Assert.Equal("fake.txt", disposition.FileName);
+        Assert.Equal("fake.txt", disposition.FileNameStar);
         Assert.Equal("text/plain", responseDownload.Content.Headers.ContentType?.ToString());
 
         var contentStream = await responseDownload.Content.ReadAsStreamAsync();
@@ -115,7 +136,7 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         var json = await response.Content.ReadAsStringAsync();
 
-        return System.Text.Json.JsonSerializer.Deserialize<FileStorageDto>(json, this.options)!;
+        return JsonSerializer.Deserialize<FileStorageDto>(json, Settings);
     }
 
     private async Task<HttpResponseMessage> RequestAsync(string uri, HttpContent? content, HttpMethod method, Guid tenant)
@@ -133,7 +154,7 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new Exception(await response.Content.ReadAsStringAsync());
+            throw new Exception($"{method} {uri} answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
         }
 
         return response;

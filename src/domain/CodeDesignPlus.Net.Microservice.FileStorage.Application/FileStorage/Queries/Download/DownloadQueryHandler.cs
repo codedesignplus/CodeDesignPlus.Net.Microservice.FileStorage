@@ -3,9 +3,9 @@ using Microsoft.Extensions.Options;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Queries.Download;
 
-public class DownloadQueryHandler(IFileStorageRepository repository, IUserContext user, IFileStorage fileStorage, IOptions<FileScopeOptions> scope) : IRequestHandler<DownloadQuery, File.Storage.Abstractions.Models.Response>
+public class DownloadQueryHandler(IFileStorageRepository repository, IUserContext user, IFileStorage fileStorage, IOptions<FileScopeOptions> scope) : IQueryHandler<DownloadQuery, File.Storage.Abstractions.Models.Response>
 {
-    public async Task<File.Storage.Abstractions.Models.Response> Handle(DownloadQuery request, CancellationToken cancellationToken)
+    public async ValueTask<File.Storage.Abstractions.Models.Response> Handle(DownloadQuery request, CancellationToken cancellationToken)
     {
         // Se descarga el archivo del registro, nunca un nombre o una carpeta que lleguen en la dirección: con un id
         // válido cualquiera se podía leer cualquier archivo de la copropiedad (pendings/168).

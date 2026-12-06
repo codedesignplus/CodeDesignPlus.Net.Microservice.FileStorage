@@ -1,8 +1,8 @@
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Queries.GetFileStorageById;
 
-public class GetFileStorageByIdQueryHandler(IFileStorageRepository repository, IMapper mapper, ICacheManager cacheManager, IUserContext user) : IRequestHandler<GetFileStorageByIdQuery, FileStorageDto>
+public class GetFileStorageByIdQueryHandler(IFileStorageRepository repository, IMapper mapper, ICacheManager cacheManager, IUserContext user) : IQueryHandler<GetFileStorageByIdQuery, FileStorageDto>
 {
-    public async Task<FileStorageDto> Handle(GetFileStorageByIdQuery request, CancellationToken cancellationToken)
+    public async ValueTask<FileStorageDto> Handle(GetFileStorageByIdQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

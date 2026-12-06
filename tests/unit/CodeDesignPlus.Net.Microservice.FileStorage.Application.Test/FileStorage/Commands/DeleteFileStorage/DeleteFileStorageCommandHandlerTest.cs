@@ -40,7 +40,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.Test.FileStora
             var cancellationToken = CancellationToken.None;
 
             // Act & Assert
-            var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(request, cancellationToken));
+            var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(request, cancellationToken));
 
             Assert.Equal(Errors.InvalidRequest.GetMessage(), exception.Message);
             Assert.Equal(Errors.InvalidRequest.GetCode(), exception.Code);
@@ -59,7 +59,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.Test.FileStora
                 .ReturnsAsync((FileStorageAggregate?)null);
 
             // Act & Assert
-            var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(() => handler.Handle(request, cancellationToken));
+            var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(request, cancellationToken));
 
             Assert.Equal(Errors.FileStorageDoesNotExists.GetMessage(), exception.Message);
             Assert.Equal(Errors.FileStorageDoesNotExists.GetCode(), exception.Code);

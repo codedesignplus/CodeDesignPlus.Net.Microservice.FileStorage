@@ -12,9 +12,9 @@ public class GetFileStorageWithSignedUrlsQueryHandler(
     IFileStorage fileStorage,
     IMapper mapper,
     IUserContext userContext,
-    IOptions<FileScopeOptions> scope) : IRequestHandler<GetFileStorageWithSignedUrlsQuery, FileStorageDto>
+    IOptions<FileScopeOptions> scope) : IQueryHandler<GetFileStorageWithSignedUrlsQuery, FileStorageDto>
 {
-    public async Task<FileStorageDto> Handle(GetFileStorageWithSignedUrlsQuery request, CancellationToken cancellationToken)
+    public async ValueTask<FileStorageDto> Handle(GetFileStorageWithSignedUrlsQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
         ApplicationGuard.GuidIsEmpty(request.Id, Errors.FileNotFound);

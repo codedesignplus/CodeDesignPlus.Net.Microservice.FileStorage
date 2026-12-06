@@ -7,9 +7,9 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 public class DeactivateFileStorageCommandHandler(
     IFileStorageRepository repository,
     IUserContext user,
-    IPubSub pubsub) : IRequestHandler<DeactivateFileStorageCommand>
+    IPubSub pubsub) : ICommandHandler<DeactivateFileStorageCommand>
 {
-    public async Task Handle(DeactivateFileStorageCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(DeactivateFileStorageCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
@@ -24,5 +24,7 @@ public class DeactivateFileStorageCommandHandler(
         await repository.UpdateAsync(aggregate, cancellationToken);
 
         await pubsub.PublishAsync(aggregate.GetAndClearEvents(), cancellationToken);
+
+        return Unit.Value;
     }
 }

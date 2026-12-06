@@ -55,7 +55,7 @@ public class PlatformContainerTest
         storage.Setup(x => x.DeleteAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<FileResponse>());
     }
 
-    private Task<StoredFileDto> Store(Guid id, string target, Guid tenant)
+    private ValueTask<StoredFileDto> Store(Guid id, string target, Guid tenant)
     {
         var handler = new StoreFileCommandHandler(repository, Mock.Of<IPubSub>(), storage.Object, Mock.Of<IMapper>(), Options.Create(new FileScopeOptions { PlatformTargets = [PlatformTarget] }));
 

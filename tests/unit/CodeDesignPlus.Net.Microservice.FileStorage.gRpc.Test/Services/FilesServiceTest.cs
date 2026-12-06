@@ -35,7 +35,7 @@ public class FilesServiceTest
         StoreFileCommand? sent = null;
         byte[]? content = null;
         mediator.Setup(x => x.Send(It.IsAny<StoreFileCommand>(), It.IsAny<CancellationToken>()))
-            .Callback<IRequest<StoredFileDto>, CancellationToken>((command, _) =>
+            .Callback<ICommand<StoredFileDto>, CancellationToken>((command, _) =>
             {
                 sent = (StoreFileCommand)command;
                 content = ((MemoryStream)sent.Stream).ToArray();
@@ -96,7 +96,7 @@ public class FilesServiceTest
         var request = ImportRequest();
         ImportFileCommand? sent = null;
         mediator.Setup(x => x.Send(It.IsAny<ImportFileCommand>(), It.IsAny<CancellationToken>()))
-            .Callback<IRequest<StoredFileDto>, CancellationToken>((command, _) => sent = (ImportFileCommand)command)
+            .Callback<ICommand<StoredFileDto>, CancellationToken>((command, _) => sent = (ImportFileCommand)command)
             .ReturnsAsync(new StoredFileDto { Id = Guid.Parse(request.Id), Target = request.Target, FileName = request.FileName });
 
         var response = await new FilesService(mediator.Object).Import(request, Context());

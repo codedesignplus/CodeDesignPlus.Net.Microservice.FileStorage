@@ -16,7 +16,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <param name="Target">La carpeta: un nombre seguro según <see cref="FileScope.IsValidTarget"/>.</param>
 /// <param name="Tenant">Copropiedad dueña del archivo. En los targets de plataforma no se usa: van al contenedor de la plataforma.</param>
 /// <param name="UploadedBy">Usuario a nombre de quien se guarda.</param>
-public record StoreFileCommand(Guid Id, Stream Stream, string File, string Target, Guid Tenant, Guid UploadedBy) : IRequest<StoredFileDto>;
+public record StoreFileCommand(Guid Id, Stream Stream, string File, string Target, Guid Tenant, Guid UploadedBy) : ICommand<StoredFileDto>;
 
 public class Validator : AbstractValidator<StoreFileCommand>
 {
