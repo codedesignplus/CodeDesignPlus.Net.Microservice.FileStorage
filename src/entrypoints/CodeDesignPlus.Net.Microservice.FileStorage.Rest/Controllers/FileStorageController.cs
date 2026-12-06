@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.DataTransferObjects;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.DeactivateFileStorage;
 using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
@@ -16,6 +17,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Rest.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Produces("application/json")]
+[Description("Archivos")]
 public class FileStorageController(IMediator mediator) : ControllerBase
 {
     /// <summary>
@@ -29,6 +31,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A page of files.</returns>
     [HttpGet]
+    [Description("Consultar los archivos")]
     [ProducesResponseType<Pagination<FileStorageDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetFiles([FromQuery] C.Criteria criteria, CancellationToken cancellationToken)
     {
@@ -48,6 +51,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The file.</returns>
     [HttpGet("{id}")]
+    [Description("Consultar un archivo por id")]
     [ProducesResponseType<FileStorageDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetFileById(Guid id, CancellationToken cancellationToken)
     {
@@ -72,6 +76,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The file, with its temporary link.</returns>
     [HttpGet("signed-url/{id}")]
+    [Description("Obtener un enlace temporal a un archivo")]
     [ProducesResponseType<FileStorageDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSignedUrlAsync(Guid id, [FromQuery] int expirationMinutes = 5, CancellationToken cancellationToken = default)
     {
@@ -96,6 +101,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The content of the file.</returns>
     [HttpGet("[action]/{id}")]
+    [Description("Descargar un archivo")]
     [Produces("application/octet-stream")]
     [ProducesResponseType(typeof(Stream), StatusCodes.Status200OK)]
     public async Task<IActionResult> Download(Guid id, [FromQuery] bool viewInBrowser, CancellationToken cancellationToken)
@@ -125,6 +131,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The file was stored.</returns>
     [HttpPost("[action]")]
+    [Description("Subir un archivo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> Upload([FromForm] FileUploadDto data, IFormFile file, CancellationToken cancellationToken)
     {
@@ -152,6 +159,7 @@ public class FileStorageController(IMediator mediator) : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The file was deactivated.</returns>
     [HttpPatch("{id}/deactivate")]
+    [Description("Desactivar un archivo")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
