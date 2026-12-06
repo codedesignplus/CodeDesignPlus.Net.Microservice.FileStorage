@@ -7,7 +7,7 @@ using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.DataTr
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Queries.GetAllFileStorage;
 using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Queries.GetFileStorageById;
 using CodeDesignPlus.Net.Microservice.FileStorage.Rest.Controllers;
-using MediatR;
+using Mediator;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

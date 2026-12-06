@@ -19,7 +19,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <param name="mapper">El mapeador.</param>
 /// <param name="scope">Dónde se guardan los archivos.</param>
 /// <param name="logger">El registro.</param>
-public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope, ILogger<ImportFileCommandHandler> logger) : IRequestHandler<ImportFileCommand, StoredFileDto>
+public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope, ILogger<ImportFileCommandHandler> logger) : ICommandHandler<ImportFileCommand, StoredFileDto>
 {
     /// <summary>
     /// Importa el archivo.
@@ -27,7 +27,7 @@ public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub
     /// <param name="request">El archivo y de dónde se toma.</param>
     /// <param name="cancellationToken">El token de cancelación.</param>
     /// <returns>El id, el target y el nombre con que quedó guardado.</returns>
-    public async Task<StoredFileDto> Handle(ImportFileCommand request, CancellationToken cancellationToken)
+    public async ValueTask<StoredFileDto> Handle(ImportFileCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

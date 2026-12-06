@@ -19,7 +19,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <param name="Target">La carpeta: un nombre seguro según <see cref="FileScope.IsValidTarget"/>.</param>
 /// <param name="Tenant">Copropiedad dueña del archivo.</param>
 /// <param name="UploadedBy">Usuario a nombre de quien se guarda.</param>
-public record ImportFileCommand(Guid Id, string SourceContainer, string SourcePath, string File, string Target, Guid Tenant, Guid UploadedBy) : IRequest<StoredFileDto>;
+public record ImportFileCommand(Guid Id, string SourceContainer, string SourcePath, string File, string Target, Guid Tenant, Guid UploadedBy) : ICommand<StoredFileDto>;
 
 /// <summary>
 /// Validador de <see cref="ImportFileCommand"/>.

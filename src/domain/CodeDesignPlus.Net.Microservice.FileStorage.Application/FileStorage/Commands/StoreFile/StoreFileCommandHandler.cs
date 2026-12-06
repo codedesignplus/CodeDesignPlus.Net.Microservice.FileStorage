@@ -6,9 +6,9 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <summary>
 /// Sube el archivo a <c>{contenedor}/{target}/{id}/{nombre original}</c> y crea o actualiza su registro.
 /// </summary>
-public class StoreFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope) : IRequestHandler<StoreFileCommand, StoredFileDto>
+public class StoreFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope) : ICommandHandler<StoreFileCommand, StoredFileDto>
 {
-    public async Task<StoredFileDto> Handle(StoreFileCommand request, CancellationToken cancellationToken)
+    public async ValueTask<StoredFileDto> Handle(StoreFileCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

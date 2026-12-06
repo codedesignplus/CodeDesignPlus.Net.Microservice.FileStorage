@@ -34,7 +34,7 @@ External dependencies (MongoDB, Redis, RabbitMQ, Vault) are provisioned via the 
 Clean Architecture + DDD + CQRS, scaffolded from the CodeDesignPlus archetype (see `archetype.json`). Solution folders follow the layering:
 
 - `src/domain/...Domain` — `FileStorageAggregate` (inherits `AggregateRoot`), value objects (`File`, `FileDetail`, `Metadata`), domain events, repository *interface*. No framework leakage beyond the CodeDesignPlus SDK. Invariants enforced via `DomainGuard.*`.
-- `src/domain/...Application` — MediatR handlers, FluentValidation validators, Mapster mappings, DTOs. Commands/queries grouped per use case (e.g. `FileStorage/Commands/CreateFileStorage/`). Pre-condition checks use `ApplicationGuard.*`. Publishes events through `IPubSub` after persistence. Multi-tenancy comes from `IUserContext.Tenant` injected into handlers — always thread it through repository calls.
+- `src/domain/...Application` — Mediator handlers (`ICommandHandler` / `IQueryHandler`, returning `ValueTask`), FluentValidation validators, Mapster mappings, DTOs. Commands/queries grouped per use case (e.g. `FileStorage/Commands/CreateFileStorage/`). Pre-condition checks use `ApplicationGuard.*`. Publishes events through `IPubSub` after persistence. Multi-tenancy comes from `IUserContext.Tenant` injected into handlers — always thread it through repository calls.
 - `src/domain/...Infrastructure` — Mongo repository implementation (`FileStorageRepository : RepositoryBase`). DI wired in `Startup.cs`.
 - `src/entrypoints/...Rest` — ASP.NET Core 9 (`WebApplication.CreateSlimBuilder`). Only REST is implemented today; gRPC/Worker folders referenced in README are not scaffolded in this repo.
 
@@ -70,7 +70,7 @@ The frontend **always** talks to this microservice; the cloud provider behind `I
 
 - Tests split into `tests/unit/*` (per layer) and `tests/integration/*` (REST). k6 load script at `tests/load/load-rest.js`.
 - REST unit tests build real multipart bodies with a `MemoryStream` helper (`BuildMultipartBody`) — follow the same pattern rather than mocking `MultipartReader`.
-- For handlers that send `IRequest` (non-generic, returns `Task` not `Task<T>`), mock with `.Returns(Task.CompletedTask)`, not `.ReturnsAsync(Unit.Value)` — the latter won't compile against the MediatR v12 signature.
+- Handlers return `ValueTask`: `Assert.ThrowsAsync(() => handler.Handle(...))` does not compile, write `async () => await handler.Handle(...)`. A command without result returns `ValueTask<Unit>` (`return Unit.Value;`).
 
 ## CI / Release
 

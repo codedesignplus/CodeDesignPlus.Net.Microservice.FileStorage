@@ -10,14 +10,16 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// que el target permitido, la carpeta por id y el registro se decidan en un solo sitio (pendings/260).
 /// <c>Renowned</c> se conserva en el contrato REST pero no se usa: con la carpeta por id nunca se renombra (pendings/167).
 /// </remarks>
-public class CreateFileStorageCommandHandler(IMediator mediator, IUserContext user) : IRequestHandler<CreateFileStorageCommand>
+public class CreateFileStorageCommandHandler(IMediator mediator, IUserContext user) : ICommandHandler<CreateFileStorageCommand>
 {
-    public async Task Handle(CreateFileStorageCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Unit> Handle(CreateFileStorageCommand request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         var command = new StoreFileCommand(request.Id, request.Stream, request.File, request.Target, user.Tenant, user.IdUser);
 
         await mediator.Send(command, cancellationToken);
+
+        return Unit.Value;
     }
 }

@@ -4,9 +4,9 @@ using Microsoft.Extensions.Options;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Queries.GetSignedUrlById;
 
-public class GetSignedUrlByIdQueryHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IOptions<FileScopeOptions> scope) : IRequestHandler<GetSignedUrlByIdQuery, FileDetail>
+public class GetSignedUrlByIdQueryHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IOptions<FileScopeOptions> scope) : IQueryHandler<GetSignedUrlByIdQuery, FileDetail>
 {
-    public async Task<FileDetail> Handle(GetSignedUrlByIdQuery request, CancellationToken cancellationToken)
+    public async ValueTask<FileDetail> Handle(GetSignedUrlByIdQuery request, CancellationToken cancellationToken)
     {
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 

@@ -1,14 +1,14 @@
 using CodeDesignPlus.Net.Core.Abstractions.Models.Pager;
-using NodaTime.Serialization.SystemTextJson;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Rest.Test.Controllers;
 
 public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Server<Program>>
 {
-    private readonly System.Text.Json.JsonSerializerOptions options = new System.Text.Json.JsonSerializerOptions()
-    {
-        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
-    }.ConfigureForNodaTime(DateTimeZoneProviders.Tzdb);
+    /// <summary>
+    /// The value objects of a file keep their setters private: the resolver of the SDK writes them, as the read of the
+    /// body needs to see what the service answered.
+    /// </summary>
+    private static readonly Newtonsoft.Json.JsonSerializerSettings Settings = JsonSerializer.CreateSettings(x => x.ContractResolver = new EventContractResolver());
 
 
     public FileStorageControllerTest(Server<Program> server) : base(server)
@@ -43,7 +43,7 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         var json = await response.Content.ReadAsStringAsync();
 
-        var result = System.Text.Json.JsonSerializer.Deserialize<Pagination<FileStorageDto>>(json, this.options)!;
+        var result = JsonSerializer.Deserialize<Pagination<FileStorageDto>>(json, Settings);
 
         Assert.NotNull(result);
         Assert.NotEmpty(result.Data);
@@ -115,7 +115,7 @@ public class FileStorageControllerTest : ServerBase<Program>, IClassFixture<Serv
 
         var json = await response.Content.ReadAsStringAsync();
 
-        return System.Text.Json.JsonSerializer.Deserialize<FileStorageDto>(json, this.options)!;
+        return JsonSerializer.Deserialize<FileStorageDto>(json, Settings);
     }
 
     private async Task<HttpResponseMessage> RequestAsync(string uri, HttpContent? content, HttpMethod method, Guid tenant)
