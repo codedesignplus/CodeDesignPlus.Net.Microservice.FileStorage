@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Domain.ValueObjects;
 
 /// <summary>
@@ -9,23 +10,27 @@ public sealed partial class File
     /// Whether the provider stored the file.
     /// </summary>
     /// <example>true</example>
+    [JsonProperty]
     public bool Success { get; private set; }
 
     /// <summary>
     /// What the provider answered; when it failed, the reason.
     /// </summary>
     /// <example>The file was uploaded successfully.</example>
+    [JsonProperty]
     public string Message { get; private set; } = null!;
 
     /// <summary>
     /// The name, size, type and location of the file.
     /// </summary>
+    [JsonProperty]
     public FileDetail FileDetail { get; private set; } = null!;
 
     /// <summary>
     /// The storage provider that holds this copy.
     /// </summary>
     /// <example>AzureBlobProvider</example>
+    [JsonProperty]
     public string Provider { get; private set; } = null!;
 
     public File()

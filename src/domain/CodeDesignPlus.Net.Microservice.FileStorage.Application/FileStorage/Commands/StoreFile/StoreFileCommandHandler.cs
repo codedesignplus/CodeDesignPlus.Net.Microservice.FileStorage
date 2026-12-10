@@ -6,7 +6,7 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <summary>
 /// Sube el archivo a <c>{contenedor}/{target}/{id}/{nombre original}</c> y crea o actualiza su registro.
 /// </summary>
-public class StoreFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope) : ICommandHandler<StoreFileCommand, StoredFileDto>
+public class StoreFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope, ICacheManager cache) : ICommandHandler<StoreFileCommand, StoredFileDto>
 {
     public async ValueTask<StoredFileDto> Handle(StoreFileCommand request, CancellationToken cancellationToken)
     {
@@ -48,6 +48,9 @@ public class StoreFileCommandHandler(IFileStorageRepository repository, IPubSub 
         {
             await repository.UpdateAsync(aggregate, cancellationToken);
         }
+
+        // A new copy changes what the query returns: the entry kept before it would hide it (pendings/797).
+        await FileStorageCache.EvictAsync(cache, aggregate.Id, tenant, request.Tenant);
 
         await pubsub.PublishAsync(aggregate.GetAndClearEvents(), cancellationToken);
 

@@ -28,6 +28,7 @@ public class ImportFileCommandHandlerTest
     private readonly Mock<IPubSub> pubsub = new();
     private readonly Mock<IFileStorage> fileStorage = new();
     private readonly Mock<IMapper> mapper = new();
+    private readonly Mock<ICacheManager> cache = new();
 
     private readonly Guid id = Guid.NewGuid();
     private readonly Guid tenant = Guid.NewGuid();
@@ -50,7 +51,7 @@ public class ImportFileCommandHandlerTest
             .Returns(Task.CompletedTask);
     }
 
-    private ImportFileCommandHandler Handler() => new(repository.Object, pubsub.Object, fileStorage.Object, mapper.Object, Options.Create(scope), NullLogger<ImportFileCommandHandler>.Instance);
+    private ImportFileCommandHandler Handler() => new(repository.Object, pubsub.Object, fileStorage.Object, mapper.Object, Options.Create(scope), NullLogger<ImportFileCommandHandler>.Instance, cache.Object);
 
     private ImportFileCommand Command(string source = Source, string path = SourcePath) => new(id, source, path, Name, Target, tenant, uploadedBy);
 

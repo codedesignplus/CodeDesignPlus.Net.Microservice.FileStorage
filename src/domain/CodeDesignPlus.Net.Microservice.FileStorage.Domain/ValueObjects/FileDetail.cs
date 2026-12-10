@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using CodeDesignPlus.Net.File.Storage.Abstractions;
 using CodeDesignPlus.Net.Core.Abstractions.Attributes;
 
@@ -12,23 +13,27 @@ public sealed partial class FileDetail
     /// The extension of the file, with its dot.
     /// </summary>
     /// <example>.pdf</example>
+    [JsonProperty]
     public string Extension { get; private set; } = null!;
 
     /// <summary>
     /// The name of the file with its extension, as it was uploaded.
     /// </summary>
     /// <example>soat.pdf</example>
-    public string FullName { get;private set;  } = null!;
+    [JsonProperty]
+    public string FullName { get; private set; } = null!;
 
     /// <summary>
     /// The name of the file without its extension.
     /// </summary>
     /// <example>soat</example>
+    [JsonProperty]
     public string Name { get; private set; } = null!;
 
     /// <summary>
     /// Where the file is stored and how to reach it.
     /// </summary>
+    [JsonProperty]
     public Metadata Metadata { get; private set; } = null!;
 
     /// <summary>
@@ -36,23 +41,27 @@ public sealed partial class FileDetail
     /// </summary>
     /// <example>248576</example>
     [NotMoney]
-    public long Size { get;private set;  } = 0;
+    [JsonProperty]
+    public long Size { get; private set; } = 0;
 
     /// <summary>
     /// The version of the file in the provider: it goes up each time a file with the same name is stored in the same folder.
     /// </summary>
     /// <example>1.0.0</example>
+    [JsonProperty]
     public string Version { get; private set; } = null!;
 
     /// <summary>
     /// Whether the provider stored the file under a new name. Files keep their original name, so it is always false.
     /// </summary>
     /// <example>false</example>
+    [JsonProperty]
     public bool Renowned { get; private set; } = false;
 
     /// <summary>
     /// The media type of the file.
     /// </summary>
+    [JsonProperty]
     public ApacheMime Mime { get; private set; } = null!;
 
     public FileDetail()

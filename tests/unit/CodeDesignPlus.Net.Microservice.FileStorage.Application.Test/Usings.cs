@@ -16,3 +16,4 @@ global using CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage
 
 global using CodeDesignPlus.Net.Microservice.FileStorage.Domain;
 global using CodeDesignPlus.Net.Microservice.FileStorage.Domain.Repositories;
+global using CodeDesignPlus.Net.Cache.Abstractions;

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Commands.DeleteFileStorage;
 
-public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IPubSub pubsub, IOptions<FileScopeOptions> scope) : ICommandHandler<DeleteFileStorageCommand>
+public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, IFileStorage fileStorage, IUserContext user, IPubSub pubsub, IOptions<FileScopeOptions> scope, ICacheManager cache) : ICommandHandler<DeleteFileStorageCommand>
 {
     public async ValueTask<Unit> Handle(DeleteFileStorageCommand request, CancellationToken cancellationToken)
     {
@@ -17,6 +17,8 @@ public class DeleteFileStorageCommandHandler(IFileStorageRepository repository, 
         aggregate.Delete(user.IdUser);
 
         await repository.UpdateAsync(aggregate, cancellationToken);
+
+        await FileStorageCache.EvictAsync(cache, aggregate.Id, aggregate.Tenant, user.Tenant);
 
         // Se borra el blob real de cada archivo, no el nombre original: ese puede ser el de otro registro (pendings/167).
         foreach (var file in aggregate.Files)

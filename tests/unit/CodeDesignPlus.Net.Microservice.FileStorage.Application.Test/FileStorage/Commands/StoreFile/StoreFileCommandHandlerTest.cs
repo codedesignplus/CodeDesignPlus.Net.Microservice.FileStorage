@@ -22,6 +22,7 @@ public class StoreFileCommandHandlerTest
     private readonly Mock<IPubSub> pubsub = new();
     private readonly Mock<IFileStorage> fileStorage = new();
     private readonly Mock<IMapper> mapper = new();
+    private readonly Mock<ICacheManager> cache = new();
 
     private readonly Guid tenant = Guid.NewGuid();
     private readonly Guid uploadedBy = Guid.NewGuid();
@@ -30,7 +31,7 @@ public class StoreFileCommandHandlerTest
 
     private readonly FileScopeOptions scope = new() { PlatformTargets = ["users", "system-email-templates"], PlatformContainer = PlatformContainer };
 
-    private StoreFileCommandHandler Handler() => new(repository.Object, pubsub.Object, fileStorage.Object, mapper.Object, Options.Create(scope));
+    private StoreFileCommandHandler Handler() => new(repository.Object, pubsub.Object, fileStorage.Object, mapper.Object, Options.Create(scope), cache.Object);
 
     /// <summary>
     /// A folder whose name could leave its place, or is not a plain name, never reaches the blob nor creates a record

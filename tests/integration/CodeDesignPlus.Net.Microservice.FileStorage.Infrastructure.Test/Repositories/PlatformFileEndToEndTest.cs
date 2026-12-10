@@ -73,7 +73,7 @@ public sealed class PlatformFileEndToEndTest : IDisposable
         var storage = scope.ServiceProvider.GetRequiredService<IFileStorage>();
         var id = Guid.NewGuid();
         var content = "<Invoice>SETP1</Invoice>"u8.ToArray();
-        var store = new StoreFileCommandHandler(repository, Mock.Of<IPubSub>(), storage, new Mapper(TypeAdapterConfig.GlobalSettings), Scope());
+        var store = new StoreFileCommandHandler(repository, Mock.Of<IPubSub>(), storage, new Mapper(TypeAdapterConfig.GlobalSettings), Scope(), Mock.Of<CodeDesignPlus.Net.Cache.Abstractions.ICacheManager>());
         var download = new DownloadQueryHandler(repository, Mock.Of<IUserContext>(x => x.Tenant == Guid.NewGuid()), storage, Scope());
 
         await store.Handle(new StoreFileCommand(id, new MemoryStream(content), "SETP1.xml", PlatformTarget, Guid.Empty, Guid.NewGuid()), CancellationToken.None);

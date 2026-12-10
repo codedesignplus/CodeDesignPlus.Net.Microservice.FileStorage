@@ -57,7 +57,7 @@ public class PlatformContainerTest
 
     private ValueTask<StoredFileDto> Store(Guid id, string target, Guid tenant)
     {
-        var handler = new StoreFileCommandHandler(repository, Mock.Of<IPubSub>(), storage.Object, Mock.Of<IMapper>(), Options.Create(new FileScopeOptions { PlatformTargets = [PlatformTarget] }));
+        var handler = new StoreFileCommandHandler(repository, Mock.Of<IPubSub>(), storage.Object, Mock.Of<IMapper>(), Options.Create(new FileScopeOptions { PlatformTargets = [PlatformTarget] }), Mock.Of<CodeDesignPlus.Net.Cache.Abstractions.ICacheManager>());
 
         return handler.Handle(new StoreFileCommand(id, new MemoryStream([1, 2, 3]), "SETP1.xml", target, tenant, user), CancellationToken.None);
     }

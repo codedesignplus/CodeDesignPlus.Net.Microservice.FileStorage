@@ -41,7 +41,7 @@ public class FileScopeHandlersTest
     [Fact]
     public async Task Deactivate_FileOfAnotherCondominium_ThrowsDoesNotExist()
     {
-        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object);
+        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object, Mock.Of<ICacheManager>());
         repository.Setup(x => x.FindVisibleAsync(It.IsAny<Guid>(), tenant, It.IsAny<CancellationToken>())).ReturnsAsync((FileStorageAggregate?)null);
 
         var exception = await Assert.ThrowsAsync<CodeDesignPlusException>(async () => await handler.Handle(new DeactivateFileStorageCommand(Guid.NewGuid()), CancellationToken.None));
@@ -53,7 +53,7 @@ public class FileScopeHandlersTest
     [Fact]
     public async Task Deactivate_PlatformFileOfAnotherUser_ThrowsDoesNotExist()
     {
-        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object);
+        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object, Mock.Of<ICacheManager>());
         var aggregate = FileStorageAggregate.Create(Guid.NewGuid(), "me.png", "users", Guid.Empty, Guid.NewGuid());
         repository.Setup(x => x.FindVisibleAsync(aggregate.Id, tenant, It.IsAny<CancellationToken>())).ReturnsAsync(aggregate);
 
@@ -66,13 +66,26 @@ public class FileScopeHandlersTest
     [Fact]
     public async Task Deactivate_PlatformFileOfSameUser_Deactivates()
     {
-        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object);
+        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object, Mock.Of<ICacheManager>());
         var aggregate = FileStorageAggregate.Create(Guid.NewGuid(), "me.png", "users", Guid.Empty, userId);
         repository.Setup(x => x.FindVisibleAsync(aggregate.Id, tenant, It.IsAny<CancellationToken>())).ReturnsAsync(aggregate);
 
         await handler.Handle(new DeactivateFileStorageCommand(aggregate.Id), CancellationToken.None);
 
         repository.Verify(x => x.UpdateAsync(It.Is<FileStorageAggregate>(a => !a.IsActive), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Deactivate_RemovesTheCachedQueryOfTheFile()
+    {
+        var cache = new Mock<ICacheManager>();
+        var handler = new DeactivateFileStorageCommandHandler(repository.Object, user.Object, pubsub.Object, cache.Object);
+        var aggregate = FileStorageAggregate.Create(Guid.NewGuid(), "acta.pdf", "assembly-minutes", tenant, userId);
+        repository.Setup(x => x.FindVisibleAsync(aggregate.Id, tenant, It.IsAny<CancellationToken>())).ReturnsAsync(aggregate);
+
+        await handler.Handle(new DeactivateFileStorageCommand(aggregate.Id), CancellationToken.None);
+
+        cache.Verify(x => x.RemoveAsync($"{tenant}:{aggregate.Id}"), Times.Once);
     }
 
     [Fact]
@@ -108,7 +121,7 @@ public class FileScopeHandlersTest
     [Fact]
     public async Task Delete_RemovesTheStoredBlobNotTheOriginalName()
     {
-        var handler = new DeleteFileStorageCommandHandler(repository.Object, fileStorage.Object, user.Object, pubsub.Object, scope);
+        var handler = new DeleteFileStorageCommandHandler(repository.Object, fileStorage.Object, user.Object, pubsub.Object, scope, Mock.Of<ICacheManager>());
         var aggregate = WithStoredFile("photo.jpg", "common-areas");
         repository.Setup(x => x.FindVisibleAsync(aggregate.Id, tenant, It.IsAny<CancellationToken>())).ReturnsAsync(aggregate);
 

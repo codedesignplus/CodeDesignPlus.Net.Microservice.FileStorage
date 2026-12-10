@@ -7,7 +7,7 @@ public class GetFileStorageByIdQueryHandler(IFileStorageRepository repository, I
         ApplicationGuard.IsNull(request, Errors.InvalidRequest);
 
         // La clave lleva la copropiedad: con solo el id, lo que una copropiedad dejaba en caché lo leía otra (pendings/168).
-        var key = $"{user.Tenant}:{request.Id}";
+        var key = FileStorageCache.KeyOf(user.Tenant, request.Id);
 
         if (await cacheManager.ExistsAsync(key))
             return await cacheManager.GetAsync<FileStorageDto>(key);

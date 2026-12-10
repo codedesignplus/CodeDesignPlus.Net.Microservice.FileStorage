@@ -28,7 +28,8 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.Test.FileStora
                 fileStorageMock.Object,
                 userContextMock.Object,
                 pubSubMock.Object,
-                Microsoft.Extensions.Options.Options.Create(new FileScopeOptions { PlatformContainer = Guid.Parse("00000000-f11e-0000-0000-000000000001") })
+                Microsoft.Extensions.Options.Options.Create(new FileScopeOptions { PlatformContainer = Guid.Parse("00000000-f11e-0000-0000-000000000001") }),
+                Mock.Of<ICacheManager>()
             );
         }
 

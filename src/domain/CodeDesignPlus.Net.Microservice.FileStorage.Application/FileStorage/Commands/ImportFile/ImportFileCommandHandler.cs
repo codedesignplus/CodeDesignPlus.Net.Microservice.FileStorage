@@ -19,7 +19,8 @@ namespace CodeDesignPlus.Net.Microservice.FileStorage.Application.FileStorage.Co
 /// <param name="mapper">El mapeador.</param>
 /// <param name="scope">Dónde se guardan los archivos.</param>
 /// <param name="logger">El registro.</param>
-public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope, ILogger<ImportFileCommandHandler> logger) : ICommandHandler<ImportFileCommand, StoredFileDto>
+/// <param name="cache">La caché de la consulta por id: la copia nueva borra su entrada (pendings/797).</param>
+public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub pubsub, IFileStorage fileStorage, IMapper mapper, IOptions<FileScopeOptions> scope, ILogger<ImportFileCommandHandler> logger, ICacheManager cache) : ICommandHandler<ImportFileCommand, StoredFileDto>
 {
     /// <summary>
     /// Importa el archivo.
@@ -88,6 +89,9 @@ public class ImportFileCommandHandler(IFileStorageRepository repository, IPubSub
         {
             await repository.UpdateAsync(aggregate, cancellationToken);
         }
+
+        // A new copy changes what the query returns: the entry kept before it would hide it (pendings/797).
+        await FileStorageCache.EvictAsync(cache, aggregate.Id, tenant, request.Tenant);
 
         await pubsub.PublishAsync(aggregate.GetAndClearEvents(), cancellationToken);
 
